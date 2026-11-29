@@ -3,7 +3,8 @@
 A minimal GNOME Shell extension that shows your Google Tasks:
 
 - **Top bar**: ✓ icon with your open-task count. The menu lists all your task lists:
-  - click a task → **Mark done**, set a **due date**, or **Move to** another list
+  - click the **○ circle** to mark a task done
+  - click the rest of the row → set a **due date**, or **Move to ▸** another list
   - **Add task**: click the list button (e.g. `Daily ▸`) to pick the list, type, press Enter.
     Add `@date` at the end to set a due date: `Pay bill @fri`, `Call bank @dec 5`
   - Dates accept: `today`, `tomorrow`, weekday (`fri`), day of month (`28`), `dec 5` / `5 dec`, `2026-12-05`.

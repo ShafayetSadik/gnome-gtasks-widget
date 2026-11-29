@@ -13,3 +13,8 @@
 .gtasks-header { font-weight: bold; color: #9cc3ff; }
 .gtasks-target { padding: 4px 10px; margin-right: 6px; }
 .gtasks-full { width: 300px; }
+.gtasks-check { font-size: 13pt; padding: 0 8px 0 0; min-width: 18px; }
+.gtasks-check:hover { color: #8ee08e; }
+.gtasks-sub { margin-left: 18px; }
+.gtasks-done { color: #888888; }
+.gtasks-move-target { padding-left: 28px; }

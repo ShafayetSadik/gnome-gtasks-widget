@@ -191,12 +191,31 @@ export default class GTasksExtension extends Extension {
             this._section.addMenuItem(head);
             for (const t of l.tasks) {
                 const due = dueInfo(t);
-                // Click a task to expand its actions: mark done / move to another list.
+                // Row: [○] title · due  [▸]. Circle = mark done; rest of row = expand actions.
                 const item = new PopupMenu.PopupSubMenuMenuItem(
-                    `${t.depth ? '    ' : ''}○  ${t.title || '(untitled)'}${due ? `   · ${due.text}` : ''}`);
+                    `${t.title || '(untitled)'}${due ? `   · ${due.text}` : ''}`);
                 if (due?.overdue)
                     item.label.add_style_class_name('gtasks-overdue');
-                item.menu.addAction('✓  Mark done', () => this._run(() => this._client.complete(l.id, t.id)));
+                const circle = new St.Label({
+                    text: '○', reactive: true, track_hover: true,
+                    style_class: t.depth ? 'gtasks-check gtasks-sub' : 'gtasks-check',
+                    y_align: Clutter.ActorAlign.CENTER,
+                });
+                circle.connect('notify::hover', () => {
+                    circle.text = circle.hover ? '✓' : '○';
+                });
+                item.insert_child_below(circle, item.label);
+                const toggleOpen = item.activate.bind(item);
+                item.activate = event => {
+                    if (event && global.stage.get_event_actor(event) === circle) {
+                        circle.reactive = false;
+                        circle.text = '✓';
+                        item.label.add_style_class_name('gtasks-done');
+                        this._run(() => this._client.complete(l.id, t.id));
+                    } else {
+                        toggleOpen(event);
+                    }
+                };
                 const setDue = ymd => this._run(() => this._client.setDue(l.id, t.id, ymd));
                 item.menu.addAction('◷  Due today', () => setDue(parseDate('today')));
                 item.menu.addAction('◷  Due tomorrow', () => setDue(parseDate('tomorrow')));
@@ -216,10 +235,23 @@ export default class GTasksExtension extends Extension {
                 item.menu.addMenuItem(dateItem);
                 if (t.due)
                     item.menu.addAction('✕  Remove date', () => setDue(null));
-                for (const d of this._lists) {
-                    if (d.id !== l.id)
-                        item.menu.addAction(`→  Move to ${d.title.trim()}`,
+                // "Move to ▸" expands an inline list of the other lists.
+                const targets = this._lists.filter(d => d.id !== l.id);
+                if (targets.length) {
+                    const moveItem = new PopupMenu.PopupMenuItem('→  Move to  ▸');
+                    const moveSection = new PopupMenu.PopupMenuSection();
+                    moveSection.actor.visible = false;
+                    moveItem.activate = () => { // toggle only, keep menu open
+                        moveSection.actor.visible = !moveSection.actor.visible;
+                        moveItem.label.text = `→  Move to  ${moveSection.actor.visible ? '▾' : '▸'}`;
+                    };
+                    for (const d of targets) {
+                        const it = moveSection.addAction(d.title.trim(),
                             () => this._run(() => this._client.move(l.id, t.id, d.id)));
+                        it.label.add_style_class_name('gtasks-move-target');
+                    }
+                    item.menu.addMenuItem(moveItem);
+                    item.menu.addMenuItem(moveSection);
                 }
                 this._section.addMenuItem(item);
             }
